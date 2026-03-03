@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Video Story Structure Planner — Kian's Toolkit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  ::selection { background: #E07A5F44; color: #fff; }
+
+  body {
+    min-height: 100vh;
+    background: #0D0D0D;
+    color: #E8E4DE;
+    font-family: 'DM Sans', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0; opacity: 0.03; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  }
+
+  .container { position: relative; z-index: 1; max-width: 880px; margin: 0 auto; padding: 40px 24px 80px; }
+
+  h1, h2 { font-family: 'Instrument Serif', serif; font-weight: 400; color: #F5F0EB; }
+  h1 { font-size: clamp(36px, 6vw, 56px); line-height: 1.05; }
+
+  .subtitle { font-size: 13px; letter-spacing: 0.15em; text-transform: uppercase; color: #666; margin-bottom: 8px; font-weight: 500; }
+  .desc { margin-top: 16px; font-size: 16px; color: #888; max-width: 480px; line-height: 1.6; }
+
+  /* Cards & panels */
+  .panel { background: #161616; border: 1px solid #222; border-radius: 16px; padding: 32px; margin-bottom: 40px; }
+  .panel-label { font-size: 14px; font-weight: 500; color: #999; margin-bottom: 16px; letter-spacing: 0.05em; text-transform: uppercase; }
+
+  /* Inputs */
+  input[type="text"], textarea {
+    width: 100%; background: #0D0D0D; border: 1px solid #2a2a2a; border-radius: 10px;
+    padding: 14px 16px; color: #E8E4DE; font-size: 15px; font-family: 'DM Sans', sans-serif;
+    transition: border-color 0.2s;
+  }
+  input[type="text"]:focus, textarea:focus { outline: none; border-color: #555; }
+  textarea { resize: vertical; line-height: 1.6; }
+
+  /* Type selection cards */
+  .type-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .type-card {
+    background: #111; border: 1px solid #222; border-radius: 12px; padding: 18px 16px;
+    cursor: pointer; transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .type-card:hover { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(0,0,0,0.4); }
+  .type-card.selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, #111); }
+  .type-card .icon { font-size: 24px; margin-bottom: 8px; }
+  .type-card .name { font-size: 15px; font-weight: 600; color: #ccc; margin-bottom: 4px; }
+  .type-card.selected .name { color: var(--accent); }
+  .type-card .tdesc { font-size: 12px; color: #666; line-height: 1.5; }
+
+  /* Buttons */
+  .btn {
+    border: none; border-radius: 10px; padding: 14px 32px; font-size: 14px;
+    font-weight: 600; letter-spacing: 0.03em; cursor: pointer; font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s ease;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn-primary { background: #E07A5F; color: #0D0D0D; }
+  .btn-primary:disabled { background: #333; color: #666; cursor: not-allowed; transform: none; }
+  .btn-ghost {
+    background: transparent; border: 1px solid #2a2a2a; color: #555; padding: 8px 16px; font-size: 12px; border-radius: 8px;
+  }
+  .btn-ghost:hover { border-color: #555; color: #888; }
+  .btn-ghost.danger:hover { border-color: #c0392b; color: #c0392b; }
+  .btn-back { background: transparent; border: none; color: #666; font-size: 13px; padding: 0; margin-bottom: 12px; cursor: pointer; }
+  .btn-back:hover { color: #999; }
+
+  /* Project list */
+  .project-list { display: flex; flex-direction: column; gap: 10px; }
+  .project-card {
+    background: #161616; border: 1px solid #222; border-radius: 14px; padding: 20px 24px;
+    display: flex; align-items: center; gap: 16px; cursor: pointer;
+    transition: all 0.25s ease;
+  }
+  .project-card:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,0,0,0.3); }
+  .project-icon {
+    width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center;
+    justify-content: center; font-size: 20px; flex-shrink: 0;
+  }
+  .project-info { flex: 1; min-width: 0; }
+  .project-name { font-size: 15px; font-weight: 600; color: #E8E4DE; margin-bottom: 4px; }
+  .project-meta { font-size: 12px; color: #666; }
+  .project-actions { display: flex; align-items: center; gap: 12px; }
+  .progress-bar { width: 60px; height: 4px; background: #222; border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 2px; transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+  .progress-pct { font-size: 12px; color: #555; min-width: 32px; text-align: right; }
+
+  /* Editor header */
+  .editor-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 36px; flex-wrap: wrap; gap: 16px; }
+  .editor-title-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .editor-title-row .icon { font-size: 28px; }
+  .editor-subtitle { font-size: 13px; color: #666; }
+  .editor-progress { text-align: right; min-width: 140px; }
+  .editor-progress .pct { font-size: 32px; font-family: 'Instrument Serif', serif; line-height: 1; }
+  .editor-progress .label { font-size: 12px; color: #555; margin-top: 4px; }
+  .editor-progress .bar { width: 140px; height: 4px; background: #222; border-radius: 2px; margin-top: 8px; overflow: hidden; }
+
+  /* Timeline */
+  .timeline { position: relative; }
+  .timeline-line {
+    position: absolute; left: 23px; top: 0; bottom: 0; width: 1px; z-index: 0;
+  }
+  .beats-list { display: flex; flex-direction: column; gap: 8px; }
+
+  /* Beat cards */
+  .beat-card {
+    background: #131313; border: 1px solid #1e1e1e; border-radius: 14px;
+    padding: 16px 20px 16px 56px; position: relative; cursor: grab;
+    transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .beat-card:hover { transform: translateY(-1px); }
+  .beat-card.expanded { background: #1a1a1a; border-color: #333; padding: 24px 24px 24px 56px; }
+  .beat-card.dragging { opacity: 0.4; transform: scale(0.97); }
+  .beat-card.drag-over { border-color: #E07A5F !important; box-shadow: 0 0 0 1px #E07A5F, 0 8px 32px rgba(224,122,95,0.15) !important; }
+
+  .beat-dot {
+    position: absolute; left: 16px; width: 14px; height: 14px; border-radius: 50%;
+    z-index: 2; transition: all 0.3s ease;
+  }
+  .beat-dot.empty { background: transparent; }
+  .beat-dot.filled { background: var(--accent); border-color: var(--accent) !important; }
+  .beat-number {
+    position: absolute; right: 20px; font-size: 11px; color: #333; font-weight: 700; letter-spacing: 0.05em;
+  }
+
+  .beat-header { cursor: pointer; }
+  .beat-title-row { display: flex; align-items: center; gap: 10px; }
+  .beat-title { font-size: 15px; font-weight: 600; }
+  .beat-title.mapped { color: #E8E4DE; }
+  .beat-title.unmapped { color: #888; }
+  .beat-badge {
+    font-size: 10px; padding: 2px 8px; border-radius: 20px; font-weight: 600;
+  }
+  .beat-desc-preview { font-size: 13px; color: #555; margin-top: 4px; line-height: 1.4; }
+
+  /* Expanded beat content */
+  .beat-expanded { margin-top: 16px; animation: fadeIn 0.4s ease forwards; }
+  .beat-expanded .full-desc { font-size: 14px; color: #777; line-height: 1.6; margin-bottom: 20px; }
+  .field-label { font-size: 11px; color: #555; letter-spacing: 0.1em; text-transform: uppercase; display: block; margin-bottom: 6px; }
+  .prompt-box { border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; }
+  .prompt-box p { font-size: 13px; font-style: italic; line-height: 1.5; }
+  .field-group { margin-bottom: 16px; }
+
+  .add-beat-btn {
+    width: 100%; margin-top: 12px; background: transparent; border: 1px dashed #2a2a2a;
+    border-radius: 14px; padding: 16px; color: #555; font-size: 14px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s;
+  }
+  .add-beat-btn:hover { border-color: #555; color: #888; }
+
+  /* Animations */
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  .fade-in { animation: fadeIn 0.4s ease forwards; }
+
+  /* Delete button on project cards */
+  .delete-btn {
+    background: transparent; border: 1px solid #2a2a2a; border-radius: 8px;
+    color: #555; padding: 6px 10px; font-size: 12px; cursor: pointer; transition: all 0.2s;
+  }
+  .delete-btn:hover { border-color: #E07A5F; color: #E07A5F; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+
+  /* Mobile tweaks */
+  @media (max-width: 600px) {
+    .container { padding: 24px 16px 60px; }
+    .panel { padding: 20px; }
+    .editor-header { flex-direction: column; }
+    .editor-progress { text-align: left; }
+    .project-card { flex-wrap: wrap; }
+    .project-actions { width: 100%; justify-content: flex-end; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container" id="app"></div>
+
+<script>
+// ——— DATA ———
+const VIDEO_TYPES = {
+  documentary: {
+    label: "Documentary", icon: "🎬", color: "#E07A5F",
+    description: "Deep storytelling with research, interviews, and narrative arc",
+    beats: [
+      { title: "Cold Open / Hook", description: "A gripping moment that drops the viewer into the middle of the story. Raise a question they NEED answered.", prompt: "What's the most dramatic or intriguing moment you captured?" },
+      { title: "Context / Setup", description: "Who, what, where, when. Give the viewer just enough background to understand the stakes.", prompt: "What footage establishes the world and characters?" },
+      { title: "The Question / Thesis", description: "What is this documentary actually exploring? State the central question or tension.", prompt: "What's the core question or conflict driving this story?" },
+      { title: "Rising Action / Evidence", description: "Build your case. Layer interviews, b-roll, data, and scenes that deepen the narrative.", prompt: "What clips show the journey, struggle, or investigation unfolding?" },
+      { title: "Turning Point / Revelation", description: "The moment everything shifts. New information, a confrontation, or an unexpected twist.", prompt: "What's the moment that changes everything?" },
+      { title: "Climax / Confrontation", description: "The emotional or narrative peak. Maximum tension. The audience should be locked in.", prompt: "What's your most powerful, high-stakes footage?" },
+      { title: "Resolution / Reflection", description: "What happened after? What did we learn? Let the story breathe and land.", prompt: "What footage wraps the story and gives closure?" },
+      { title: "Closing / Call to Action", description: "Final thought, lingering image, or direct ask. Leave them thinking.", prompt: "What's the last thing you want the viewer to feel or do?" },
+    ],
+  },
+  vlog: {
+    label: "Vlog", icon: "📷", color: "#3D8B7A",
+    description: "Personal, energetic, day-in-the-life storytelling",
+    beats: [
+      { title: "Hook / Tease", description: "First 3 seconds. Show the most exciting moment or say something that stops the scroll.", prompt: "What's the single most exciting or funny clip from this experience?" },
+      { title: "Intro / Context", description: "Where are you? What are you doing today? Set the vibe fast — energy matters here.", prompt: "What clips show where you are and set the mood?" },
+      { title: "Adventure Beat 1", description: "First major activity or moment. Build momentum early.", prompt: "What's the first cool thing that happened?" },
+      { title: "B-Roll Breather / Transition", description: "Cinematic b-roll, music moment, or montage to shift energy between segments.", prompt: "What beauty shots or atmospheric footage do you have?" },
+      { title: "Adventure Beat 2", description: "Second major activity. Escalate — this should be bigger or different from Beat 1.", prompt: "What's the next highlight or experience?" },
+      { title: "Authentic Moment / Vulnerability", description: "Something real. A genuine reaction, a failure, a conversation. This is what people connect with.", prompt: "What's a raw, unscripted moment that felt real?" },
+      { title: "Climax / Peak Moment", description: "The best part of the day. The thing the whole vlog has been building toward.", prompt: "What's THE moment — the peak of this experience?" },
+      { title: "Wind Down / Reflection", description: "Slow down. Share a thought, lesson, or genuine feeling about what happened.", prompt: "What clips capture the end-of-day energy or your reflection?" },
+      { title: "Outro / Tease Next", description: "Sign off with personality. Tease what's coming next to keep them subscribed.", prompt: "What's your closing line or tease for the next video?" },
+    ],
+  },
+  informational: {
+    label: "Informational", icon: "💡", color: "#5B7FC7",
+    description: "Educational content that teaches, explains, or breaks down a topic",
+    beats: [
+      { title: "Hook / Problem Statement", description: "Call out the problem or question directly. Make the viewer feel like you're reading their mind.", prompt: "What's the #1 pain point or question your audience has about this topic?" },
+      { title: "Credibility / Why Listen", description: "Briefly establish why you're the right person to teach this. Results, experience, or unique angle.", prompt: "What footage or proof shows you know what you're talking about?" },
+      { title: "Overview / Roadmap", description: "Tell them what you're going to cover. 'Here are the 3 things...' Give them a reason to stay.", prompt: "What are the main points you'll cover? How will you frame the structure?" },
+      { title: "Point 1 — Deep Dive", description: "First key lesson or insight. Explain, demonstrate, give examples.", prompt: "What footage supports your first main teaching point?" },
+      { title: "Point 2 — Deep Dive", description: "Second key lesson. Build on Point 1 or introduce a new angle.", prompt: "What clips, screen recordings, or demos cover point 2?" },
+      { title: "Point 3 — Deep Dive", description: "Third key lesson. This is often the most advanced or impactful point.", prompt: "What footage covers your final and strongest teaching point?" },
+      { title: "Common Mistakes / Myths", description: "Address what most people get wrong. This builds trust and adds bonus value.", prompt: "What mistakes have you seen or made that you can warn against?" },
+      { title: "Recap / Summary", description: "Quickly recap the key takeaways. Reinforce the transformation.", prompt: "How will you summarize the key points clearly?" },
+      { title: "CTA / Next Steps", description: "Tell them exactly what to do next. Watch another video, download something, try it today.", prompt: "What action should the viewer take right now?" },
+    ],
+  },
+};
+
+// ——— STATE ———
+let state = {
+  screen: "home", // home | editor
+  projects: [],
+  activeProjectId: null,
+  projectName: "",
+  selectedType: null,
+  expandedBeat: null,
+  draggedIdx: null,
+  dragOverIdx: null,
+};
+
+function generateId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+function loadProjects() {
+  try {
+    const raw = localStorage.getItem("vsp_projects");
+    if (raw) state.projects = JSON.parse(raw);
+  } catch(e) {}
+}
+
+function saveProjects() {
+  try {
+    localStorage.setItem("vsp_projects", JSON.stringify(state.projects));
+  } catch(e) {}
+}
+
+function getActiveProject() {
+  return state.projects.find(p => p.id === state.activeProjectId) || null;
+}
+
+// ——— ACTIONS ———
+function createProject() {
+  if (!state.projectName.trim() || !state.selectedType) return;
+  const template = VIDEO_TYPES[state.selectedType];
+  const project = {
+    id: generateId(),
+    name: state.projectName.trim(),
+    type: state.selectedType,
+    beats: template.beats.map(b => ({ ...b, id: generateId(), footage: "" })),
+    createdAt: Date.now(),
+  };
+  state.projects.unshift(project);
+  saveProjects();
+  state.activeProjectId = project.id;
+  state.screen = "editor";
+  state.projectName = "";
+  state.selectedType = null;
+  state.expandedBeat = null;
+  render();
+}
+
+function deleteProject(id, e) {
+  e.stopPropagation();
+  state.projects = state.projects.filter(p => p.id !== id);
+  saveProjects();
+  if (state.activeProjectId === id) {
+    state.activeProjectId = null;
+    state.screen = "home";
+  }
+  render();
+}
+
+function openProject(id) {
+  state.activeProjectId = id;
+  state.screen = "editor";
+  state.expandedBeat = null;
+  render();
+}
+
+function goHome() {
+  state.screen = "home";
+  state.expandedBeat = null;
+  render();
+}
+
+function toggleBeat(idx) {
+  state.expandedBeat = state.expandedBeat === idx ? null : idx;
+  render();
+}
+
+function updateBeat(idx, field, value) {
+  const project = getActiveProject();
+  if (!project) return;
+  project.beats[idx][field] = value;
+  saveProjects();
+  // Don't full re-render for typing — just update progress
+  updateProgressDisplay();
+}
+
+function addCustomBeat() {
+  const project = getActiveProject();
+  if (!project) return;
+  project.beats.push({
+    id: generateId(),
+    title: "Custom Beat",
+    description: "Add your own story beat here.",
+    prompt: "What footage maps to this section?",
+    footage: "",
+  });
+  saveProjects();
+  state.expandedBeat = project.beats.length - 1;
+  render();
+}
+
+function removeBeat(idx) {
+  const project = getActiveProject();
+  if (!project) return;
+  project.beats.splice(idx, 1);
+  saveProjects();
+  state.expandedBeat = null;
+  render();
+}
+
+// ——— DRAG & DROP ———
+function onDragStart(e, idx) {
+  state.draggedIdx = idx;
+  e.dataTransfer.effectAllowed = "move";
+  requestAnimationFrame(() => {
+    const cards = document.querySelectorAll('.beat-card');
+    if (cards[idx]) cards[idx].classList.add('dragging');
+  });
+}
+
+function onDragOver(e, idx) {
+  e.preventDefault();
+  if (state.dragOverIdx !== idx) {
+    // Remove old drag-over
+    document.querySelectorAll('.beat-card.drag-over').forEach(el => el.classList.remove('drag-over'));
+    state.dragOverIdx = idx;
+    const cards = document.querySelectorAll('.beat-card');
+    if (cards[idx]) cards[idx].classList.add('drag-over');
+  }
+}
+
+function onDrop(e, idx) {
+  e.preventDefault();
+  const project = getActiveProject();
+  if (!project || state.draggedIdx === null || state.draggedIdx === idx) {
+    cleanupDrag();
+    return;
+  }
+  const beats = project.beats;
+  const [moved] = beats.splice(state.draggedIdx, 1);
+  beats.splice(idx, 0, moved);
+  saveProjects();
+  cleanupDrag();
+  render();
+}
+
+function onDragEnd() {
+  cleanupDrag();
+}
+
+function cleanupDrag() {
+  state.draggedIdx = null;
+  state.dragOverIdx = null;
+  document.querySelectorAll('.beat-card.dragging, .beat-card.drag-over').forEach(el => {
+    el.classList.remove('dragging', 'drag-over');
+  });
+}
+
+// ——— RENDERING ———
+function esc(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function updateProgressDisplay() {
+  const project = getActiveProject();
+  if (!project) return;
+  const filled = project.beats.filter(b => b.footage.trim()).length;
+  const pct = Math.round((filled / project.beats.length) * 100);
+  const pctEl = document.getElementById('editor-pct');
+  const barEl = document.getElementById('editor-bar-fill');
+  if (pctEl) pctEl.textContent = pct + '%';
+  if (barEl) barEl.style.width = pct + '%';
+
+  // Update dots
+  project.beats.forEach((b, i) => {
+    const dot = document.getElementById('dot-' + i);
+    if (dot) {
+      if (b.footage.trim()) {
+        dot.classList.add('filled');
+        dot.classList.remove('empty');
+      } else {
+        dot.classList.remove('filled');
+        dot.classList.add('empty');
+      }
+    }
+  });
+}
+
+function renderHome() {
+  let projectsHtml = '';
+  if (state.projects.length > 0) {
+    let cards = state.projects.map(p => {
+      const t = VIDEO_TYPES[p.type];
+      const filled = p.beats.filter(b => b.footage.trim()).length;
+      const pct = Math.round((filled / p.beats.length) * 100);
+      return `
+        <div class="project-card" onclick="openProject('${p.id}')">
+          <div class="project-icon" style="background:${t.color}18">${t.icon}</div>
+          <div class="project-info">
+            <div class="project-name">${esc(p.name)}</div>
+            <div class="project-meta">${t.label} · ${filled}/${p.beats.length} beats mapped</div>
+          </div>
+          <div class="project-actions">
+            <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${t.color}"></div></div>
+            <span class="progress-pct">${pct}%</span>
+            <button class="delete-btn" onclick="deleteProject('${p.id}', event)">✕</button>
+          </div>
+        </div>`;
+    }).join('');
+    projectsHtml = `<div><p class="panel-label">Your Projects</p><div class="project-list">${cards}</div></div>`;
+  }
+
+  const typeCards = Object.entries(VIDEO_TYPES).map(([key, t]) => {
+    const sel = state.selectedType === key ? 'selected' : '';
+    return `
+      <div class="type-card ${sel}" style="--accent:${t.color}" onclick="selectType('${key}')">
+        <div class="icon">${t.icon}</div>
+        <div class="name">${t.label}</div>
+        <div class="tdesc">${t.description}</div>
+      </div>`;
+  }).join('');
+
+  const canCreate = state.projectName.trim() && state.selectedType;
+
+  return `
+    <div class="fade-in">
+      <div style="margin-bottom:48px">
+        <p class="subtitle">Kian's Toolkit</p>
+        <h1>Video Story<br>Structure Planner</h1>
+        <p class="desc">Turn terabytes of footage into a clear story. Pick your video type, map footage to each beat, then drag to reorder until it flows.</p>
+      </div>
+
+      <div class="panel">
+        <p class="panel-label">New Project</p>
+        <input type="text" id="project-name-input" placeholder="Project name (e.g. Tanzania Episode 3)" value="${esc(state.projectName)}" oninput="state.projectName=this.value" />
+        <p style="font-size:13px;color:#666;margin:20px 0 12px">Choose video type:</p>
+        <div class="type-grid">${typeCards}</div>
+        <button class="btn btn-primary" ${canCreate ? '' : 'disabled'} onclick="createProject()">Create Project →</button>
+      </div>
+
+      ${projectsHtml}
+    </div>`;
+}
+
+function renderEditor() {
+  const project = getActiveProject();
+  if (!project) return renderHome();
+  const t = VIDEO_TYPES[project.type];
+  const filled = project.beats.filter(b => b.footage.trim()).length;
+  const pct = Math.round((filled / project.beats.length) * 100);
+
+  const beatsHtml = project.beats.map((beat, idx) => {
+    const isExpanded = state.expandedBeat === idx;
+    const hasFtg = beat.footage.trim().length > 0;
+    const expandedClass = isExpanded ? 'expanded' : '';
+    const dotTop = isExpanded ? '28px' : '20px';
+    const numTop = isExpanded ? '26px' : '16px';
+
+    let expandedContent = '';
+    if (isExpanded) {
+      expandedContent = `
+        <div class="beat-expanded">
+          <p class="full-desc">${esc(beat.description)}</p>
+
+          <div class="field-group">
+            <label class="field-label">Beat Title</label>
+            <input type="text" value="${esc(beat.title)}" oninput="updateBeat(${idx},'title',this.value)" style="border-radius:8px;padding:10px 14px;font-size:14px" />
+          </div>
+
+          <div class="prompt-box" style="background:${t.color}08;border:1px solid ${t.color}22">
+            <p style="color:${t.color}">💭 ${esc(beat.prompt)}</p>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Footage Notes</label>
+            <textarea rows="4" placeholder="Describe the clips, file names, timestamps, or anything that maps to this beat..." oninput="updateBeat(${idx},'footage',this.value)" style="border-radius:8px;padding:12px 14px;font-size:14px">${esc(beat.footage)}</textarea>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Beat Description</label>
+            <textarea rows="2" oninput="updateBeat(${idx},'description',this.value)" style="border-radius:8px;padding:12px 14px;font-size:13px;color:#999">${esc(beat.description)}</textarea>
+          </div>
+
+          <button class="btn-ghost danger" onclick="removeBeat(${idx})">Remove Beat</button>
+        </div>`;
+    }
+
+    return `
+      <div class="beat-card ${expandedClass}" draggable="true"
+           ondragstart="onDragStart(event,${idx})"
+           ondragover="onDragOver(event,${idx})"
+           ondrop="onDrop(event,${idx})"
+           ondragend="onDragEnd()">
+        <div id="dot-${idx}" class="beat-dot ${hasFtg ? 'filled' : 'empty'}" style="top:${dotTop};border:2px solid ${hasFtg ? t.color : '#444'};${hasFtg ? 'background:'+t.color : 'background:transparent'}"></div>
+        <div class="beat-number" style="top:${numTop}">${String(idx+1).padStart(2,'0')}</div>
+        <div class="beat-header" onclick="toggleBeat(${idx})">
+          <div class="beat-title-row">
+            <span class="beat-title ${hasFtg ? 'mapped' : 'unmapped'}">${esc(beat.title)}</span>
+            ${hasFtg ? `<span class="beat-badge" style="background:${t.color}22;color:${t.color}">MAPPED</span>` : ''}
+          </div>
+          ${!isExpanded ? `<p class="beat-desc-preview">${esc(beat.description)}</p>` : ''}
+        </div>
+        ${expandedContent}
+      </div>`;
+  }).join('');
+
+  return `
+    <div class="fade-in">
+      <div class="editor-header">
+        <div>
+          <button class="btn-back" onclick="goHome()">← All Projects</button>
+          <div class="editor-title-row">
+            <span class="icon">${t.icon}</span>
+            <h2 style="font-size:clamp(28px,4vw,40px);line-height:1.1">${esc(project.name)}</h2>
+          </div>
+          <p class="editor-subtitle">${t.label} · Drag beats to reorder · Click to expand</p>
+        </div>
+        <div class="editor-progress">
+          <div class="pct" id="editor-pct" style="color:${t.color}">${pct}%</div>
+          <div class="label">footage mapped</div>
+          <div class="bar"><div class="progress-fill" id="editor-bar-fill" style="width:${pct}%;background:${t.color}"></div></div>
+        </div>
+      </div>
+
+      <div class="timeline">
+        <div class="timeline-line" style="background:linear-gradient(to bottom, ${t.color}44, transparent)"></div>
+        <div class="beats-list">
+          ${beatsHtml}
+        </div>
+        <button class="add-beat-btn" onclick="addCustomBeat()">+ Add Custom Beat</button>
+      </div>
+    </div>`;
+}
+
+function render() {
+  const app = document.getElementById('app');
+  if (state.screen === 'editor') {
+    app.innerHTML = renderEditor();
+  } else {
+    app.innerHTML = renderHome();
+  }
+}
+
+function selectType(key) {
+  state.selectedType = key;
+  render();
+  // Re-focus the name input if empty
+  const inp = document.getElementById('project-name-input');
+  if (inp && !inp.value) inp.focus();
+}
+
+// ——— INIT ———
+loadProjects();
+render();
+</script>
+</body>
+</html>
